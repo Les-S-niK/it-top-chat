@@ -13,23 +13,13 @@
 
 #include "it-top-chat/network/sockets/sockaddrs/sockaddr.hpp"
 #include "it-top-chat/network/sockets/sockaddrs/sockaddr4.hpp"
+#include "it-top-chat/network/sockets/socket_errors.hpp"
 #include "it-top-chat/utils/numbers.hpp"
 
 namespace ittopchat::sockets {
 
 using flags_t = u32;
 using sockaddrs::fd_t;
-
-enum class SocketErrors : u8 {
-    CanNotInit,
-    CanNotBind,
-    CanNotListen,
-    CanNotAccept,
-    CanNotConnect,
-    CanNotReceive,
-    CanNotSend,
-    CanNotParseHostAddr,
-};
 
 template <typename SocketT, typename SockAddrT, typename SocketDataT>
 concept Socket =
