@@ -21,6 +21,7 @@ using flags_t = u32;
 using sockaddrs::fd_t;
 
 enum class SocketErrors : u8 {
+    CanNotInit,
     CanNotBind,
     CanNotListen,
     CanNotAccept,
