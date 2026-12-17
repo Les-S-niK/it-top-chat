@@ -18,15 +18,15 @@
 
 namespace ittopchat::sockets {
 
-using flags_t = u32;
+using flags_t = i32;
 using sockaddrs::fd_t;
 
 template <typename SocketT, typename SockAddrT, typename SocketDataT>
 concept Socket =
     sockaddrs::SocketData<SocketDataT, SockAddrT> and
-    requires(SocketT sock, std::string&& host, u16 port, u32 backlog_size,
-             const SocketDataT& remote, u64 size, flags_t flags,
-             std::string&& buffer) {
+    requires(SocketT sock, fd_t remote, std::string&& host, u16 port,
+             u32 backlog_size, const SockAddrT& sock_addr, u64 size,
+             flags_t flags, std::string&& buffer) {
         { sock.getFd() } -> std::same_as<fd_t>;
         {
             sock.bindSock(host, port)
@@ -38,7 +38,7 @@ concept Socket =
             sock.acceptSock()
         } -> std::same_as<std::expected<SocketDataT, SocketErrors>>;
         {
-            sock.connectSock(remote)
+            sock.connectSock(sock_addr)
         } -> std::same_as<std::expected<void, SocketErrors>>;
         {
             sock.recvBuffer(size, remote, flags)
@@ -67,19 +67,14 @@ class BaseSocket {
         -> std::expected<void, SocketErrors>;
     [[nodiscard]] auto acceptSock() const noexcept
         -> std::expected<SockDataT, SocketErrors>;
-    [[nodiscard]] auto connectSock(const SockDataT& remote) const noexcept
+    [[nodiscard]] auto connectSock(const SockAddrT& sock_addr) const noexcept
         -> std::expected<void, SocketErrors>;
-    [[nodiscard]] auto recvBuffer(u64 size, const SockDataT& remote,
+    [[nodiscard]] auto recvBuffer(fd_t remote, u64 size,
                                   flags_t flags = 0) const noexcept
         -> std::expected<std::string, SocketErrors>;
-    [[nodiscard]] auto sendBuffer(const SockDataT& remote,
-                                  const std::string& buffer,
+    [[nodiscard]] auto sendBuffer(fd_t remote, const std::string& buffer,
                                   flags_t flags = 0) const noexcept
         -> std::expected<u64, SocketErrors>;
-
-   private:
-    [[nodiscard]] static auto fillSockAddr(std::string_view host, u16 port)
-        -> std::expected<SockAddrT, SocketErrors>;
 };
 
 static_assert(Socket<BaseSocket<sockaddr_in, sockaddrs::SocketData4>,
@@ -90,7 +85,12 @@ template <sockaddrs::SockAddr SockAddrT,
 [[nodiscard]] inline auto BaseSocket<SockAddrT, SockDataT>::bindSock(
     std::string_view host, u16 port) const noexcept
     -> std::expected<void, SocketErrors> {
-    SockAddrT socket_addr = fillSockAddr(host, port);
+    auto socket_addr =
+        sockaddrs::createSockAddr<SockAddrT>(_address_family, host, port);
+    if (not socket_addr.has_value()) {
+        return std::unexpected{SocketErrors::CanNotParseHostAddr};
+    }
+
     int bind_result =
         bind(_fd, reinterpret_cast<struct sockaddr*>(&socket_addr),
              sizeof(sockaddr));
@@ -98,6 +98,7 @@ template <sockaddrs::SockAddr SockAddrT,
     if (bind_result == -1) {
         return std::unexpected{SocketErrors::CanNotBind};
     }
+    return {};
 }
 
 template <sockaddrs::SockAddr SockAddrT,
@@ -109,6 +110,7 @@ template <sockaddrs::SockAddr SockAddrT,
     if (listen_result == -1) {
         return std::unexpected{SocketErrors::CanNotListen};
     }
+    return {};
 }
 
 template <sockaddrs::SockAddr SockAddrT,
@@ -116,35 +118,38 @@ template <sockaddrs::SockAddr SockAddrT,
 [[nodiscard]] inline auto BaseSocket<SockAddrT, SockDataT>::acceptSock()
     const noexcept -> std::expected<SockDataT, SocketErrors> {
     SockAddrT socket_addr{};
-    int result_accept = accept(_fd, &socket_addr, sizeof(SockAddrT));
+    u32 sock_addr_size = sizeof(SockAddrT);
+    fd_t remote_fd =
+        accept(_fd, reinterpret_cast<sockaddr*>(&socket_addr), &sock_addr_size);
 
-    if (result_accept == -1) {
+    if (remote_fd == -1) {
         return std::unexpected{SocketErrors::CanNotAccept};
     }
-    return socket_addr;
+    return {SockDataT{remote_fd, socket_addr}};
 }
 
 template <sockaddrs::SockAddr SockAddrT,
           sockaddrs::SocketData<SockAddrT> SockDataT>
 [[nodiscard]] inline auto BaseSocket<SockAddrT, SockDataT>::connectSock(
-    const SockDataT& remote) const noexcept
+    const SockAddrT& sock_addr) const noexcept
     -> std::expected<void, SocketErrors> {
-    SockAddrT socket_addr = remote.getSockaddr();
-    int connect_result = connect(_fd, &socket_addr(), sizeof(socket_addr));
+    int connect_result = connect(
+        _fd, reinterpret_cast<const sockaddr*>(&sock_addr), sizeof(SockAddrT));
     if (connect_result == -1) {
         return std::unexpected{SocketErrors::CanNotConnect};
     }
+    return {};
 }
 
 template <sockaddrs::SockAddr SockAddrT,
           sockaddrs::SocketData<SockAddrT> SockDataT>
 [[nodiscard]] inline auto BaseSocket<SockAddrT, SockDataT>::recvBuffer(
-    u64 size, const SockDataT& remote, flags_t flags) const noexcept
+    fd_t remote, u64 size, flags_t flags) const noexcept
     -> std::expected<std::string, SocketErrors> {
     std::string buffer{};
     buffer.resize(size);
 
-    i64 recieved = recv(remote.getFd(), buffer.data(), buffer.size(), flags);
+    i64 recieved = recv(remote, buffer.data(), buffer.size(), flags);
     if (recieved == -1) {
         return std::unexpected{SocketErrors::CanNotReceive};
     }
@@ -156,28 +161,13 @@ template <sockaddrs::SockAddr SockAddrT,
 template <sockaddrs::SockAddr SockAddrT,
           sockaddrs::SocketData<SockAddrT> SockDataT>
 [[nodiscard]] inline auto BaseSocket<SockAddrT, SockDataT>::sendBuffer(
-    const SockDataT& remote, const std::string& buffer,
-    flags_t flags) const noexcept -> std::expected<u64, SocketErrors> {
-    i64 sent = send(remote.getFd(), buffer.data(), buffer.size(), flags);
+    fd_t remote, const std::string& buffer, flags_t flags) const noexcept
+    -> std::expected<u64, SocketErrors> {
+    i64 sent = send(remote, buffer.data(), buffer.size(), flags);
     if (sent == -1) {
         return std::unexpected{SocketErrors::CanNotSend};
     }
     return {sent};
-}
-
-template <sockaddrs::SockAddr SockAddrT,
-          sockaddrs::SocketData<SockAddrT> SockDataT>
-[[nodiscard]] inline auto BaseSocket<SockAddrT, SockDataT>::fillSockAddr(
-    std::string_view host, u16 port) -> std::expected<SockAddrT, SocketErrors> {
-    SockAddrT sin{};
-
-    int pton_result = inet_pton(AF_INET, host.data(), &sin.sin_addr);
-    if (pton_result == -1) {
-        return std::unexpected{SocketErrors::CanNotParseHostAddr};
-    }
-    sin.sin_port = htons(port);
-
-    return sin;
 }
 
 }  // namespace ittopchat::sockets
