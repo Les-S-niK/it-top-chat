@@ -64,41 +64,13 @@ class Packet {
    public:
     [[nodiscard]] static auto parse(const std::string& str) noexcept
         -> std::optional<Packet> {
-        std::regex regex{regex_template.data()};
-        std::smatch matches{};
-
-        if (not std::regex_match(str, matches, regex)) {
+        auto matches_opt = matchRegex(str);
+        if (not matches_opt.has_value()) {
             return std::nullopt;
         }
+        std::smatch matches = std::move(matches_opt.value());
 
-        // Интереса ради проверял безопасность выхода за границы через
-        // operator[]. UB нет, возвращается подготовленный заранее объект, так
-        // что всё безопасно.
-        std::string version = matches[3];
-        std::string type = matches[4];
-        std::string sender_id = matches[5];
-        std::string nickname = matches[6];
-        std::string payload_str = matches[7];
-
-        if (version != std::to_string(Header::version)) {
-            return std::nullopt;
-        }
-        if (not isValidType(type)) {
-            return std::nullopt;
-        }
-        if (not isWithPayload(type) && not payload_str.empty()) {
-            return std::nullopt;
-        }
-
-        Header header{.command_type = std::move(type)};
-        Sender sender{
-            .id = std::move(sender_id),
-            .nickname = std::move(nickname),
-        };
-        Payload payload{sender, payload_str};
-        Packet packet{header, payload};
-
-        return packet;
+        return fromRegexMatches(matches);
     }
 
     Packet(Header header, Payload payload) noexcept
@@ -127,6 +99,59 @@ class Packet {
     }
 
    private:
+    [[nodiscard]] static auto matchRegex(const std::string& str) noexcept
+        -> std::optional<std::smatch> {
+        std::regex regex{regex_template.data()};
+        std::smatch matches{};
+
+        if (not std::regex_match(str, matches, regex)) {
+            return std::nullopt;
+        }
+        return {matches};
+    }
+
+    [[nodiscard]] static auto fromRegexMatches(
+        const std::smatch& matches) noexcept -> std::optional<Packet> {
+        // Интереса ради проверял безопасность выхода за границы через
+        // operator[]. UB нет, возвращается подготовленный заранее объект, так
+        // что всё безопасно.
+        std::string version = matches[3];
+        std::string type = matches[4];
+        std::string sender_id = matches[5];
+        std::string nickname = matches[6];
+        std::string payload_str = matches[7];
+
+        if (not validatePacket(version, type, payload_str)) {
+            return std::nullopt;
+        }
+
+        Header header{.command_type = std::move(type)};
+        Sender sender{
+            .id = std::move(sender_id),
+            .nickname = std::move(nickname),
+        };
+        Payload payload{sender, payload_str};
+        Packet packet{header, payload};
+
+        return {packet};
+    }
+
+    [[nodiscard]] static auto validatePacket(std::string_view version,
+                                             std::string_view type,
+                                             std::string_view payload) noexcept
+        -> bool {
+        if (version != std::to_string(Header::version)) {
+            return false;
+        }
+        if (not isValidType(type)) {
+            return false;
+        }
+        if (not isWithPayload(type) && not payload.empty()) {
+            return false;
+        }
+        return true;
+    }
+
     [[nodiscard]] static auto isValidType(std::string_view type) noexcept
         -> bool {
         return (type == Types::bye or type == Types::ack or
