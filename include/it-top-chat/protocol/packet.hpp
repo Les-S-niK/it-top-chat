@@ -49,7 +49,7 @@ class Packet {
     constexpr static std::string_view signature = "ITTOP";
     constexpr static char delimeter = '|';
     constexpr static std::string_view regex_template =
-        R"(^(([A-Z]+)\|(\d+)\|([A-Za-z]+)\|(\d+)\|([A-Za-z]+)\|(.+)?\n)$)";
+        R"(^(([A-Z]+)\|(\d+)\|([A-Za-z]+)\|(\d+)\|([A-Za-z]+)\|((.+)?\n?))$)";
     struct Types {
         static constexpr std::string_view hello = "HELLO";
         static constexpr std::string_view bye = "BYE";
@@ -149,6 +149,11 @@ class Packet {
         if (not isWithPayload(type) && not payload.empty()) {
             return false;
         }
+        if (isTcpPacket(type)) {
+            if (not isValidTcpPacket(type, payload)) {
+                return false;
+            }
+        }
         return true;
     }
 
@@ -160,8 +165,21 @@ class Packet {
 
     [[nodiscard]] static auto isWithPayload(std::string_view type) noexcept
         -> bool {
-        return not(type == Types::bye or type == Types::ack or
-                   type == Types::hello);
+        return not(type == Types::bye or type == Types::hello);
+    }
+
+    [[nodiscard]] static auto isTcpPacket(std::string_view type) noexcept
+        -> bool {
+        return (type == Types::ack or type == Types::msg);
+    }
+
+    [[nodiscard]] static auto isValidTcpPacket(
+        std::string_view type, std::string_view payload) noexcept -> bool {
+        if (type == Types::ack && payload.size() > 1) {
+            return false;
+        }
+        bool is_terminated_by_endl = payload.at(payload.size() - 1) == '\n';
+        return is_terminated_by_endl;
     }
 };
 }  // namespace ittopchat::protocol
