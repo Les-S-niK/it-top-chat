@@ -5,9 +5,12 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <unistd.h>
 
 #include <expected>
+#include <print>
 #include <string_view>
+#include <utility>
 
 #include "it-top-chat/network/sockets/sockaddrs/sockaddr.hpp"
 #include "it-top-chat/network/sockets/socket_errors.hpp"
@@ -28,10 +31,33 @@ class BaseSocket {
    public:
     explicit BaseSocket(u8 address_family, fd_t sock_fd)
         : _fd{sock_fd}, _address_family{address_family} {}
+    BaseSocket(const BaseSocket&) = delete;
+    BaseSocket(BaseSocket&& other) noexcept
+        : _fd{std::exchange(other._fd, -1)},
+          _address_family{std::exchange(other._address_family, 0)} {};
+    auto operator=(const BaseSocket&) -> BaseSocket& = delete;
+    auto operator=(BaseSocket&&) -> BaseSocket& = delete;
 
     [[nodiscard]] auto getFd() const noexcept -> fd_t { return _fd; }
     [[nodiscard]] auto bindSock(std::string_view host, u16 port) const noexcept
         -> std::expected<void, SocketErrors>;
+    auto shutdownSock() noexcept {
+        if (_fd != -1) {
+            shutdown(_fd, SHUT_RDWR);
+        }
+    }
+    auto closeSock() noexcept {
+        if (_fd != -1) {
+            close(_fd);
+        }
+    }
+
+   protected:
+    ~BaseSocket() {
+        shutdownSock();
+        closeSock();
+        _fd = -1;
+    }
 };
 
 template <sockaddrs::SockAddr SockAddrT,

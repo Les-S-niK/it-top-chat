@@ -35,7 +35,8 @@ class BaseTcpSocket : public BaseSocket<SockAddrT, SockDataT> {
                                          flags_t flags = 0) noexcept
         -> std::expected<u64, SocketErrors>;
 
-   private:
+   protected:
+    ~BaseTcpSocket() = default;
 };
 
 static_assert(TcpSocket<BaseTcpSocket<sockaddr_in, sockaddrs::SocketData4>,
