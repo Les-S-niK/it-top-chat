@@ -25,6 +25,9 @@ class BaseUdpSocket : public BaseSocket<SockAddrT, SockDataT> {
                               std::string_view buffer,
                               flags_t flags = 0) const noexcept
         -> std::expected<u64, SocketErrors>;
+
+   protected:
+    ~BaseUdpSocket() = default;
 };
 
 static_assert(UdpSocket<BaseUdpSocket<sockaddr_in, sockaddrs::SocketData4>,
