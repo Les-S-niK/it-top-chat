@@ -38,10 +38,12 @@ class UdpBroadcaster {
         if (not set_opt_result.has_value()) {
             return std::unexpected{SocketErrors::CanNotSetSockOpt};
         }
+
         auto bind_result = sock.bindSock(host, port);
         if (not bind_result.has_value()) {
-            return std::unexpected{SocketErrors::CanNotBind};
+            return std::unexpected{bind_result.error()};
         }
+
         return {UdpBroadcaster{std::move(sock)}};
     }
 
@@ -55,17 +57,28 @@ class UdpBroadcaster {
         }
 
         while (true) {
-            auto result = _sock.sendTo(remote_opt.value(), packet.toString());
-            if (not result.has_value()) {
-                return std::unexpected{SocketErrors::CanNotSend};
+            auto send_res =
+                sendToRemoteWithInterval(interval, remote_opt.value(), packet);
+            if (not send_res.has_value()) {
+                return std::unexpected{send_res.error()};
             }
-            std::this_thread::sleep_for(std::chrono::seconds{interval});
         }
         return {};
     }
 
    private:
     explicit UdpBroadcaster(SockT&& sock) : _sock{std::move(sock)} {}
+
+    [[nodiscard]] auto sendToRemoteWithInterval(u32 interval, SockAddrT remote,
+                                                const protocol::Packet& packet)
+        const noexcept -> std::expected<void, SocketErrors> {
+        auto result = _sock.sendTo(remote, packet.toString());
+        if (not result.has_value()) {
+            return std::unexpected{SocketErrors::CanNotSend};
+        }
+        std::this_thread::sleep_for(std::chrono::seconds{interval});
+        return {};
+    }
 };
 
 }  // namespace ittopchat::udp
