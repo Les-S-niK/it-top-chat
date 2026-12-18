@@ -42,11 +42,7 @@ class BaseSocket {
     auto closeSock() noexcept;
 
    protected:
-    ~BaseSocket() {
-        shutdownSock();
-        closeSock();
-        _fd = -1;
-    }
+    ~BaseSocket();
 };
 
 template <sockaddrs::SockAddr SockAddrT,
@@ -90,6 +86,13 @@ inline auto BaseSocket<SockAddrT, SockDataT>::closeSock() noexcept {
     if (_fd != -1) {
         close(_fd);
     }
+}
+template <sockaddrs::SockAddr SockAddrT,
+          sockaddrs::SocketData<SockAddrT> SockDataT>
+inline BaseSocket<SockAddrT, SockDataT>::~BaseSocket() {
+    shutdownSock();
+    closeSock();
+    _fd = -1;
 }
 
 }  // namespace ittopchat::sockets
