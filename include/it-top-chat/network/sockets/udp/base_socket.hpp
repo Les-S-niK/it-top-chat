@@ -16,6 +16,11 @@ template <sockaddrs::SockAddr SockAddrT,
           sockaddrs::SocketData<SockAddrT> SockDataT>
 class BaseUdpSocket : public BaseSocket<SockAddrT, SockDataT> {
    public:
+    BaseUdpSocket(const BaseUdpSocket&) = delete;
+    BaseUdpSocket(BaseUdpSocket&&) = default;
+    auto operator=(const BaseUdpSocket&) -> BaseUdpSocket& = delete;
+    auto operator=(BaseUdpSocket&&) -> BaseUdpSocket& = delete;
+
     explicit BaseUdpSocket(u8 address_family, fd_t sock_fd)
         : BaseSocket<SockAddrT, SockDataT>(address_family, sock_fd) {}
 
