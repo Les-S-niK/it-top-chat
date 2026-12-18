@@ -16,6 +16,7 @@ enum class SocketErrors : u8 {
     CanNotReceive,
     CanNotSend,
     CanNotParseHostAddr,
+    CanNotSetSockOpt,
 };
 
 [[nodiscard]] constexpr auto socketErrorsToStringView(SocketErrors error)
@@ -37,6 +38,8 @@ enum class SocketErrors : u8 {
             return "Can not send data to remote";
         case SocketErrors::CanNotParseHostAddr:
             return "Can not parse provided host address";
+        case SocketErrors::CanNotSetSockOpt:
+            return "Can not set socket option";
     }
 }
 

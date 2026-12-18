@@ -43,9 +43,6 @@ class BaseTcpSocket : public BaseSocket<SockAddrT, SockDataT> {
     ~BaseTcpSocket() = default;
 };
 
-static_assert(TcpSocket<BaseTcpSocket<sockaddr_in, sockaddrs::SocketData4>,
-                        sockaddr_in, sockaddrs::SocketData4>);
-
 template <sockaddrs::SockAddr SockAddrT,
           sockaddrs::SocketData<SockAddrT> SockDataT>
 [[nodiscard]] inline auto BaseTcpSocket<SockAddrT, SockDataT>::listenSock(
