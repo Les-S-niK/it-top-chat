@@ -38,6 +38,8 @@ class BaseSocket {
     [[nodiscard]] auto getFd() const noexcept -> fd_t { return _fd; }
     [[nodiscard]] auto bindSock(std::string_view host, u16 port) const noexcept
         -> std::expected<void, SocketErrors>;
+    [[nodiscard]] auto setSockOpt(int opt_name, int opt_val)
+        -> std::expected<void, SocketErrors>;
     auto shutdownSock() noexcept;
     auto closeSock() noexcept;
 
@@ -68,6 +70,18 @@ template <sockaddrs::SockAddr SockAddrT,
 
     if (bind_result == -1) {
         return std::unexpected{SocketErrors::CanNotBind};
+    }
+    return {};
+}
+
+template <sockaddrs::SockAddr SockAddrT,
+          sockaddrs::SocketData<SockAddrT> SockDataT>
+[[nodiscard]] inline auto BaseSocket<SockAddrT, SockDataT>::setSockOpt(
+    int opt_name, int opt_val) -> std::expected<void, SocketErrors> {
+    int result =
+        setsockopt(_fd, SOL_SOCKET, opt_name, &opt_val, sizeof(opt_val));
+    if (result == -1) {
+        return std::unexpected{SocketErrors::CanNotSetSockOpt};
     }
     return {};
 }

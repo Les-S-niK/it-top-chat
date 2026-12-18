@@ -20,6 +20,10 @@ class UdpSocket4 : public BaseUdpSocket<sockaddr_in, sockaddrs::SocketData4> {
         return UdpSocket4{sock_fd};
     }
 
+    [[nodiscard]] static auto getAddrFamily() noexcept -> u8 {
+        return AF_INET;
+    };
+
    private:
     explicit UdpSocket4(fd_t sock_fd)
         : BaseUdpSocket<sockaddr_in, sockaddrs::SocketData4>(AF_INET, sock_fd) {

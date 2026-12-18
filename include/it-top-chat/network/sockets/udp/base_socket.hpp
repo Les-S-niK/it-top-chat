@@ -35,9 +35,6 @@ class BaseUdpSocket : public BaseSocket<SockAddrT, SockDataT> {
     ~BaseUdpSocket() = default;
 };
 
-static_assert(UdpSocket<BaseUdpSocket<sockaddr_in, sockaddrs::SocketData4>,
-                        sockaddr_in, sockaddrs::SocketData4>);
-
 template <sockaddrs::SockAddr SockAddrT,
           sockaddrs::SocketData<SockAddrT> SockDataT>
 [[nodiscard]] inline auto BaseUdpSocket<SockAddrT, SockDataT>::recvFrom(

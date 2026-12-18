@@ -21,6 +21,10 @@ class TcpSocket4 : public BaseTcpSocket<sockaddr_in, sockaddrs::SocketData4> {
         return TcpSocket4{sock_fd};
     }
 
+    [[nodiscard]] static auto getAddrFamily() noexcept -> u8 {
+        return AF_INET;
+    };
+
    private:
     explicit TcpSocket4(fd_t sock_fd)
         : BaseTcpSocket<sockaddr_in, sockaddrs::SocketData4>(AF_INET, sock_fd) {
