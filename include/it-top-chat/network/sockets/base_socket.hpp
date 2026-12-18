@@ -8,7 +8,6 @@
 #include <unistd.h>
 
 #include <expected>
-#include <print>
 #include <string_view>
 #include <utility>
 
@@ -32,25 +31,15 @@ class BaseSocket {
     explicit BaseSocket(u8 address_family, fd_t sock_fd)
         : _fd{sock_fd}, _address_family{address_family} {}
     BaseSocket(const BaseSocket&) = delete;
-    BaseSocket(BaseSocket&& other) noexcept
-        : _fd{std::exchange(other._fd, -1)},
-          _address_family{std::exchange(other._address_family, 0)} {};
+    BaseSocket(BaseSocket&& other) noexcept;
     auto operator=(const BaseSocket&) -> BaseSocket& = delete;
     auto operator=(BaseSocket&&) -> BaseSocket& = delete;
 
     [[nodiscard]] auto getFd() const noexcept -> fd_t { return _fd; }
     [[nodiscard]] auto bindSock(std::string_view host, u16 port) const noexcept
         -> std::expected<void, SocketErrors>;
-    auto shutdownSock() noexcept {
-        if (_fd != -1) {
-            shutdown(_fd, SHUT_RDWR);
-        }
-    }
-    auto closeSock() noexcept {
-        if (_fd != -1) {
-            close(_fd);
-        }
-    }
+    auto shutdownSock() noexcept;
+    auto closeSock() noexcept;
 
    protected:
     ~BaseSocket() {
@@ -59,6 +48,12 @@ class BaseSocket {
         _fd = -1;
     }
 };
+
+template <sockaddrs::SockAddr SockAddrT,
+          sockaddrs::SocketData<SockAddrT> SockDataT>
+inline BaseSocket<SockAddrT, SockDataT>::BaseSocket(BaseSocket&& other) noexcept
+    : _fd{std::exchange(other._fd, -1)},
+      _address_family{std::exchange(other._address_family, 0)} {};
 
 template <sockaddrs::SockAddr SockAddrT,
           sockaddrs::SocketData<SockAddrT> SockDataT>
@@ -79,6 +74,22 @@ template <sockaddrs::SockAddr SockAddrT,
         return std::unexpected{SocketErrors::CanNotBind};
     }
     return {};
+}
+
+template <sockaddrs::SockAddr SockAddrT,
+          sockaddrs::SocketData<SockAddrT> SockDataT>
+inline auto BaseSocket<SockAddrT, SockDataT>::shutdownSock() noexcept {
+    if (_fd != -1) {
+        shutdown(_fd, SHUT_RDWR);
+    }
+}
+
+template <sockaddrs::SockAddr SockAddrT,
+          sockaddrs::SocketData<SockAddrT> SockDataT>
+inline auto BaseSocket<SockAddrT, SockDataT>::closeSock() noexcept {
+    if (_fd != -1) {
+        close(_fd);
+    }
 }
 
 }  // namespace ittopchat::sockets
