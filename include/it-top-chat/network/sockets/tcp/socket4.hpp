@@ -7,6 +7,7 @@
 
 #include "it-top-chat/network/sockets/sockaddrs/sockaddr4.hpp"
 #include "it-top-chat/network/sockets/tcp/base_socket.hpp"
+#include "it-top-chat/network/sockets/tcp/socket.hpp"
 
 namespace ittopchat::sockets::tcp {
 

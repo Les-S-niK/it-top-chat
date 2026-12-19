@@ -11,7 +11,7 @@ namespace ittopchat::sockets::sockaddrs {
 
 class SockAddr4 {
    private:
-    sockaddr_in _sin;
+    sockaddr_in _sin{};
 
    public:
     [[nodiscard]] auto getAddr() noexcept -> in_addr& { return _sin.sin_addr; }

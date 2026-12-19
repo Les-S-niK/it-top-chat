@@ -27,7 +27,7 @@ template <sockaddrs::SockAddr SockAddrT>
     SockAddrT sin{};
 
     int pton_result = inet_pton(address_family, host.data(), &sin.getAddr());
-    if (pton_result == -1) {
+    if (pton_result == -1 or pton_result == 0) {
         return std::nullopt;
     }
     sin.getPort() = htons(port);

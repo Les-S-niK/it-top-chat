@@ -49,7 +49,7 @@ class Packet {
     constexpr static std::string_view signature = "ITTOP";
     constexpr static char delimeter = '|';
     constexpr static std::string_view regex_template =
-        R"(^(([A-Z]+)\|(\d+)\|([A-Za-z]+)\|(\d+)\|([A-Za-z]+)\|((.+)?\n?))$)";
+        R"(^(([A-Z]+)\|(\d+)\|([A-Za-z]+)\|([^|]+)\|([^|]+)\|((.+)?\n?))$)";
     struct Types {
         static constexpr std::string_view hello = "HELLO";
         static constexpr std::string_view bye = "BYE";
@@ -71,6 +71,11 @@ class Packet {
         std::smatch matches = std::move(matches_opt.value());
 
         return fromRegexMatches(matches);
+    }
+
+    [[nodiscard]] auto validate() const noexcept -> bool {
+        auto parse_res = parse(toString());
+        return parse_res.has_value();
     }
 
     Packet(Header header, Payload payload) noexcept
@@ -178,8 +183,10 @@ class Packet {
         if (type == Types::ack && payload.size() > 1) {
             return false;
         }
-        bool is_terminated_by_endl = payload.at(payload.size() - 1) == '\n';
-        return is_terminated_by_endl;
+        if (payload.empty()) {
+            return false;
+        }
+        return payload.back() == '\n';
     }
 };
 }  // namespace ittopchat::protocol

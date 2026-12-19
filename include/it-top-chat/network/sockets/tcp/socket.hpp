@@ -16,7 +16,7 @@ concept TcpSocket =
     sockaddrs::SocketData<SocketDataT, SockAddrT> and
     requires(SocketT sock, fd_t remote, std::string_view host, u16 port,
              u32 backlog_size, const SockAddrT& sock_addr, u64 size,
-             flags_t flags, std::string&& buffer) {
+             flags_t flags, std::string_view buffer) {
         { sock.getFd() } -> std::same_as<fd_t>;
         { sock.getAddrFamily() } -> std::same_as<u8>;
         {
@@ -32,7 +32,7 @@ concept TcpSocket =
             sock.connectSock(sock_addr)
         } -> std::same_as<std::expected<void, SocketErrors>>;
         {
-            sock.recvBuffer(size, remote, flags)
+            sock.recvBuffer(remote, size, flags)
         } -> std::same_as<std::expected<std::string, SocketErrors>>;
         {
             sock.sendBuffer(remote, buffer, flags)

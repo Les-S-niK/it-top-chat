@@ -10,8 +10,6 @@
 
 #include "it-top-chat/network/sockets/base_socket.hpp"
 #include "it-top-chat/network/sockets/sockaddrs/sockaddr.hpp"
-#include "it-top-chat/network/sockets/sockaddrs/sockaddr4.hpp"
-#include "it-top-chat/network/sockets/tcp/socket.hpp"
 
 namespace ittopchat::sockets::tcp {
 
@@ -35,7 +33,7 @@ class BaseTcpSocket : public BaseSocket<SockAddrT, SockDataT> {
     [[nodiscard]] static auto recvBuffer(fd_t remote, u64 size,
                                          flags_t flags = 0) noexcept
         -> std::expected<std::string, SocketErrors>;
-    [[nodiscard]] static auto sendBuffer(fd_t remote, const std::string& buffer,
+    [[nodiscard]] static auto sendBuffer(fd_t remote, std::string_view buffer,
                                          flags_t flags = 0) noexcept
         -> std::expected<u64, SocketErrors>;
 
@@ -105,7 +103,7 @@ template <sockaddrs::SockAddr SockAddrT,
 template <sockaddrs::SockAddr SockAddrT,
           sockaddrs::SocketData<SockAddrT> SockDataT>
 [[nodiscard]] inline auto BaseTcpSocket<SockAddrT, SockDataT>::sendBuffer(
-    fd_t remote, const std::string& buffer, flags_t flags) noexcept
+    fd_t remote, std::string_view buffer, flags_t flags) noexcept
     -> std::expected<u64, SocketErrors> {
     i64 sent = send(remote, buffer.data(), buffer.size(), flags);
     if (sent == -1) {

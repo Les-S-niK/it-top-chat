@@ -65,8 +65,8 @@ template <sockaddrs::SockAddr SockAddrT,
     }
 
     int bind_result =
-        bind(_fd, reinterpret_cast<struct sockaddr*>(&socket_addr),
-             sizeof(sockaddr));
+        bind(_fd, reinterpret_cast<struct sockaddr*>(&socket_addr.value()),
+             sizeof(SockAddrT));
 
     if (bind_result == -1) {
         return std::unexpected{SocketErrors::CanNotBind};
