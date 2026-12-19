@@ -24,9 +24,9 @@ struct ActiveUser {
 template <u8 PrAddrSize>
 struct ActiveUsers {
     using active_users_t =
-        utils::Mutex<std::unordered_map<std::string, ActiveUser<PrAddrSize>>>;
+        std::unordered_map<std::string, ActiveUser<PrAddrSize>>;
 
-    active_users_t data;
+    utils::Mutex<active_users_t> data;
 };
 
 }  // namespace ittopchat::active_users
