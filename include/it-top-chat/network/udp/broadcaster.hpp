@@ -25,7 +25,7 @@ class UdpBroadcaster {
     SockT _sock;
 
    public:
-    [[nodiscard]] static auto create(std::string_view host, u16 port) noexcept
+    [[nodiscard]] static auto create() noexcept
         -> std::expected<UdpBroadcaster, SocketErrors> {
         std::expected<SockT, SocketErrors> opt_sock = SockT::create();
         if (not opt_sock.has_value()) {
@@ -37,11 +37,6 @@ class UdpBroadcaster {
         auto set_opt_result = sock.setSockOpt(SO_BROADCAST, enable_broadcast);
         if (not set_opt_result.has_value()) {
             return std::unexpected{SocketErrors::CanNotSetSockOpt};
-        }
-
-        auto bind_result = sock.bindSock(host, port);
-        if (not bind_result.has_value()) {
-            return std::unexpected{bind_result.error()};
         }
 
         return {UdpBroadcaster{std::move(sock)}};
