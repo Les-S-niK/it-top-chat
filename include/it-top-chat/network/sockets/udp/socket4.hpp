@@ -18,7 +18,16 @@ class UdpSocket4
         if (sock_fd == -1) {
             return std::unexpected{SocketErrors::CanNotInit};
         }
-        return UdpSocket4{sock_fd};
+
+        UdpSocket4 sock{sock_fd};
+        constexpr u16 default_milliseconds = 250;
+
+        auto timeout_result = sock.setRecvTimeout(
+            std::chrono::milliseconds{default_milliseconds});
+        if (not timeout_result.has_value()) {
+            return std::unexpected{timeout_result.error()};
+        }
+        return sock;
     }
 
     [[nodiscard]] static auto getAddrFamily() noexcept -> u8 {

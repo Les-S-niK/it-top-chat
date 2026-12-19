@@ -50,6 +50,9 @@ template <sockaddrs::SockAddr SockAddrT,
         recvfrom(this->getFd(), buffer.data(), buffer.size(), flags,
                  reinterpret_cast<sockaddr*>(&remote_addr), &remote_addr_size);
     if (recieved == -1) {
+        if (errno == EAGAIN or errno == EWOULDBLOCK) {
+            return std::unexpected{SocketErrors::WouldBlock};
+        }
         return std::unexpected{SocketErrors::CanNotReceive};
     }
     buffer.resize(recieved);

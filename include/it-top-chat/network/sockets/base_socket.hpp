@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <chrono>
 #include <expected>
 #include <string_view>
 #include <utility>
@@ -40,6 +41,8 @@ class BaseSocket {
         -> std::expected<void, SocketErrors>;
     [[nodiscard]] auto setSockOpt(int opt_name, int opt_val)
         -> std::expected<void, SocketErrors>;
+    [[nodiscard]] auto setRecvTimeout(std::chrono::milliseconds timeout)
+        const noexcept -> std::expected<void, SocketErrors>;
     auto shutdownSock() noexcept;
     auto closeSock() noexcept;
 
@@ -80,6 +83,25 @@ template <sockaddrs::SockAddr SockAddrT,
     int opt_name, int opt_val) -> std::expected<void, SocketErrors> {
     int result =
         setsockopt(_fd, SOL_SOCKET, opt_name, &opt_val, sizeof(opt_val));
+    if (result == -1) {
+        return std::unexpected{SocketErrors::CanNotSetSockOpt};
+    }
+    return {};
+}
+
+template <sockaddrs::SockAddr SockAddrT,
+          sockaddrs::SocketData<SockAddrT> SockDataT>
+[[nodiscard]] inline auto BaseSocket<SockAddrT, SockDataT>::setRecvTimeout(
+    std::chrono::milliseconds timeout) const noexcept
+    -> std::expected<void, SocketErrors> {
+    timeval timev{};
+    const u16 ms_in_sec = 1000;
+
+    timev.tv_sec = static_cast<time_t>(timeout.count() / ms_in_sec);
+    timev.tv_usec =
+        static_cast<suseconds_t>((timeout.count() % ms_in_sec) * ms_in_sec);
+    int result =
+        setsockopt(_fd, SOL_SOCKET, SO_RCVTIMEO, &timev, sizeof(timev));
     if (result == -1) {
         return std::unexpected{SocketErrors::CanNotSetSockOpt};
     }

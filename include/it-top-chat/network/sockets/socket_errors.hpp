@@ -18,6 +18,7 @@ enum class SocketErrors : u8 {
     CanNotParseHostAddr,
     CanNotSetSockOpt,
     InvalidRecievedData,
+    WouldBlock,
 };
 
 [[nodiscard]] constexpr auto socketErrorsToStringView(SocketErrors error)
@@ -43,6 +44,8 @@ enum class SocketErrors : u8 {
             return "Can not set socket option";
         case SocketErrors::InvalidRecievedData:
             return "Recieved invalid data from socket";
+        case SocketErrors::WouldBlock:
+            return "Operation would block (timeout)";
     }
 }
 

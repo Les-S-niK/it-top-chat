@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <expected>
 #include <format>
 #include <print>
@@ -36,8 +37,8 @@ class TcpServer {
         -> std::expected<TcpServer, SocketErrors>;
 
     template <u8 PrAddrSize>
-    auto run(std::string&& user_id, std::string&& user_nickname) const noexcept
-        -> void {
+    auto run(const std::atomic<bool>& running, std::string&& user_id,
+             std::string&& user_nickname) const noexcept -> void {
         using protocol::Header;
         using protocol::Packet;
         using protocol::Payload;
@@ -57,10 +58,13 @@ class TcpServer {
             return;
         }
 
-        while (true) {
+        while (running.load()) {
             std::expected<SockDataT, SocketErrors> accept_result =
                 _sock.acceptSock();
             if (not accept_result.has_value()) {
+                if (accept_result.error() == SocketErrors::WouldBlock) {
+                    continue;
+                }
                 std::println("{}", accept_result.error());
                 continue;
             }
@@ -69,12 +73,14 @@ class TcpServer {
             sockets::fd_t client_fd = accepted.getFd();
             constexpr u16 default_buffer_size = 8192;
 
-            while (true) {
+            while (running.load()) {
                 std::expected<std::string, SocketErrors> recieved =
                     _sock.recvBuffer(client_fd, default_buffer_size, 0);
                 if (not recieved.has_value()) {
+                    if (recieved.error() == SocketErrors::WouldBlock) {
+                        continue;
+                    }
                     std::println("{}", recieved.error());
-                    close(client_fd);
                     break;
                 }
                 if (recieved->empty()) {
@@ -84,7 +90,6 @@ class TcpServer {
                 auto packet_opt = Packet::parse(recieved.value());
                 if (not packet_opt.has_value()) {
                     std::println("Can not parse recieved packet");
-                    close(client_fd);
                     break;
                 }
                 Packet packet = std::move(packet_opt.value());
@@ -96,7 +101,6 @@ class TcpServer {
                                  packet.getPayloadView().getMessageView());
                     _sock.sendBuffer(client_fd, ack_validated_packet.toString(),
                                      0);
-
                 } else if (command_type == Packet::Types::ack) {
                     const protocol::Sender& sender_view =
                         packet.getPayloadView().getSenderView();
@@ -104,6 +108,8 @@ class TcpServer {
                                  sender_view.id, sender_view.nickname);
                 }
             }
+
+            close(client_fd);
         }
     }
 

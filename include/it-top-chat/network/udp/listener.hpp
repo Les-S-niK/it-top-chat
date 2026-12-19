@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <expected>
@@ -37,7 +38,7 @@ class UdpListener {
         -> std::expected<UdpListener, SocketErrors>;
 
     template <u8 PrAddrSize>
-    auto run(const std::string& local_user_id,
+    auto run(const std::atomic<bool>& running, const std::string& local_user_id,
              active_users::ActiveUsers<PrAddrSize>& active_users) const noexcept
         -> void;
 
@@ -76,12 +77,15 @@ template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
           UdpSocket<SockAddrT, SockDataT> SockT>
 template <u8 PrAddrSize>
 inline auto UdpListener<SockAddrT, SockDataT, SockT>::run(
-    const std::string& local_user_id,
+    const std::atomic<bool>& running, const std::string& local_user_id,
     active_users::ActiveUsers<PrAddrSize>& active_users) const noexcept
     -> void {
     while (true) {
         auto recieved = recvUdpPacket();
         if (not recieved.has_value()) {
+            if (recieved.error() == SocketErrors::WouldBlock) {
+                continue;
+            }
             std::println("{}", recieved.error());
             continue;
         }

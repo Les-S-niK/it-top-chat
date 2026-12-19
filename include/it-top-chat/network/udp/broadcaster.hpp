@@ -28,8 +28,9 @@ class UdpBroadcaster {
     [[nodiscard]] static auto create() noexcept
         -> std::expected<UdpBroadcaster, SocketErrors>;
 
-    [[nodiscard]] auto run(u32 interval, const protocol::Packet& packet,
-                           u16 port, std::string_view host = "255.255.255.255")
+    [[nodiscard]] auto run(const std::atomic<bool>& running, u32 interval,
+                           const protocol::Packet& packet, u16 port,
+                           std::string_view host = "255.255.255.255")
         const noexcept -> std::expected<void, SocketErrors>;
 
    private:
@@ -63,7 +64,8 @@ UdpBroadcaster<SockAddrT, SockDataT, SockT>::create() noexcept
 template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
           UdpSocket<SockAddrT, SockDataT> SockT>
 [[nodiscard]] inline auto UdpBroadcaster<SockAddrT, SockDataT, SockT>::run(
-    u32 interval, const protocol::Packet& packet, u16 port,
+    const std::atomic<bool>& running, u32 interval,
+    const protocol::Packet& packet, u16 port,
     std::string_view host) const noexcept -> std::expected<void, SocketErrors> {
     auto remote_opt = sockets::sockaddrs::createSockAddr<SockAddrT>(
         _sock.getAddrFamily(), host, port);
@@ -71,11 +73,11 @@ template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
         return std::unexpected{SocketErrors::CanNotParseHostAddr};
     }
 
-    while (true) {
+    while (running.load()) {
         auto send_res =
             sendToRemoteWithInterval(interval, remote_opt.value(), packet);
         if (not send_res.has_value()) {
-            return std::unexpected{send_res.error()};
+            return send_res;
         }
     }
     return {};

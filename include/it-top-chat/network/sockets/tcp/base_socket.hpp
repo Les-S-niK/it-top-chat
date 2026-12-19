@@ -65,8 +65,12 @@ template <sockaddrs::SockAddr SockAddrT,
                &sock_addr_size);
 
     if (remote_fd == -1) {
+        if (errno == EAGAIN or errno == EWOULDBLOCK) {
+            return std::unexpected{SocketErrors::WouldBlock};
+        }
         return std::unexpected{SocketErrors::CanNotAccept};
     }
+
     return {SockDataT{remote_fd, socket_addr}};
 }
 
@@ -94,6 +98,9 @@ template <sockaddrs::SockAddr SockAddrT,
 
     i64 recieved = recv(remote, buffer.data(), buffer.size(), flags);
     if (recieved == -1) {
+        if (errno == EAGAIN or errno == EWOULDBLOCK) {
+            return std::unexpected{SocketErrors::WouldBlock};
+        }
         return std::unexpected{SocketErrors::CanNotReceive};
     }
     buffer.resize(recieved);
