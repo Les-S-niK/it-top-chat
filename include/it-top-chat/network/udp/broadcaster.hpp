@@ -26,55 +26,80 @@ class UdpBroadcaster {
 
    public:
     [[nodiscard]] static auto create() noexcept
-        -> std::expected<UdpBroadcaster, SocketErrors> {
-        std::expected<SockT, SocketErrors> opt_sock = SockT::create();
-        if (not opt_sock.has_value()) {
-            return std::unexpected{SocketErrors::CanNotInit};
-        }
-        SockT sock = std::move(opt_sock.value());
-
-        int enable_broadcast = 1;
-        auto set_opt_result = sock.setSockOpt(SO_BROADCAST, enable_broadcast);
-        if (not set_opt_result.has_value()) {
-            return std::unexpected{SocketErrors::CanNotSetSockOpt};
-        }
-
-        return {UdpBroadcaster{std::move(sock)}};
-    }
+        -> std::expected<UdpBroadcaster, SocketErrors>;
 
     [[nodiscard]] auto run(u32 interval, const protocol::Packet& packet,
                            u16 port, std::string_view host = "255.255.255.255")
-        const noexcept -> std::expected<void, SocketErrors> {
-        auto remote_opt = sockets::sockaddrs::createSockAddr<SockAddrT>(
-            _sock.getAddrFamily(), host, port);
-        if (not remote_opt.has_value()) {
-            return std::unexpected{SocketErrors::CanNotParseHostAddr};
-        }
-
-        while (true) {
-            auto send_res =
-                sendToRemoteWithInterval(interval, remote_opt.value(), packet);
-            if (not send_res.has_value()) {
-                return std::unexpected{send_res.error()};
-            }
-        }
-        return {};
-    }
+        const noexcept -> std::expected<void, SocketErrors>;
 
    private:
-    explicit UdpBroadcaster(SockT&& sock) : _sock{std::move(sock)} {}
+    explicit UdpBroadcaster(SockT&& sock);
 
     [[nodiscard]] auto sendToRemoteWithInterval(u32 interval, SockAddrT remote,
                                                 const protocol::Packet& packet)
-        const noexcept -> std::expected<void, SocketErrors> {
-        auto result = _sock.sendTo(remote, packet.toString());
-        if (not result.has_value()) {
-            return std::unexpected{SocketErrors::CanNotSend};
-        }
-        std::this_thread::sleep_for(std::chrono::seconds{interval});
-        return {};
-    }
+        const noexcept -> std::expected<void, SocketErrors>;
 };
+
+template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
+          UdpSocket<SockAddrT, SockDataT> SockT>
+[[nodiscard]] inline auto
+UdpBroadcaster<SockAddrT, SockDataT, SockT>::create() noexcept
+    -> std::expected<UdpBroadcaster, SocketErrors> {
+    std::expected<SockT, SocketErrors> opt_sock = SockT::create();
+    if (not opt_sock.has_value()) {
+        return std::unexpected{SocketErrors::CanNotInit};
+    }
+    SockT sock = std::move(opt_sock.value());
+
+    int enable_broadcast = 1;
+    auto set_opt_result = sock.setSockOpt(SO_BROADCAST, enable_broadcast);
+    if (not set_opt_result.has_value()) {
+        return std::unexpected{SocketErrors::CanNotSetSockOpt};
+    }
+
+    return {UdpBroadcaster{std::move(sock)}};
+}
+
+template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
+          UdpSocket<SockAddrT, SockDataT> SockT>
+[[nodiscard]] inline auto UdpBroadcaster<SockAddrT, SockDataT, SockT>::run(
+    u32 interval, const protocol::Packet& packet, u16 port,
+    std::string_view host) const noexcept -> std::expected<void, SocketErrors> {
+    auto remote_opt = sockets::sockaddrs::createSockAddr<SockAddrT>(
+        _sock.getAddrFamily(), host, port);
+    if (not remote_opt.has_value()) {
+        return std::unexpected{SocketErrors::CanNotParseHostAddr};
+    }
+
+    while (true) {
+        auto send_res =
+            sendToRemoteWithInterval(interval, remote_opt.value(), packet);
+        if (not send_res.has_value()) {
+            return std::unexpected{send_res.error()};
+        }
+    }
+    return {};
+}
+
+template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
+          UdpSocket<SockAddrT, SockDataT> SockT>
+inline UdpBroadcaster<SockAddrT, SockDataT, SockT>::UdpBroadcaster(SockT&& sock)
+    : _sock{std::move(sock)} {}
+
+template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
+          UdpSocket<SockAddrT, SockDataT> SockT>
+[[nodiscard]] inline auto
+UdpBroadcaster<SockAddrT, SockDataT, SockT>::sendToRemoteWithInterval(
+    u32 interval, SockAddrT remote,
+    const protocol::Packet& packet) const noexcept
+    -> std::expected<void, SocketErrors> {
+    auto result = _sock.sendTo(remote, packet.toString());
+    if (not result.has_value()) {
+        return std::unexpected{SocketErrors::CanNotSend};
+    }
+    std::this_thread::sleep_for(std::chrono::seconds{interval});
+    return {};
+}
 
 }  // namespace ittopchat::udp
 
