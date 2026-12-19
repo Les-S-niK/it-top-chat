@@ -9,7 +9,8 @@
 
 namespace ittopchat::sockets::udp {
 
-class UdpSocket4 : public BaseUdpSocket<sockaddr_in, sockaddrs::SocketData4> {
+class UdpSocket4
+    : public BaseUdpSocket<sockaddrs::SockAddr4, sockaddrs::SocketData4> {
    public:
     [[nodiscard]] static auto create() noexcept
         -> std::expected<UdpSocket4, SocketErrors> {
@@ -26,11 +27,12 @@ class UdpSocket4 : public BaseUdpSocket<sockaddr_in, sockaddrs::SocketData4> {
 
    private:
     explicit UdpSocket4(fd_t sock_fd)
-        : BaseUdpSocket<sockaddr_in, sockaddrs::SocketData4>(AF_INET, sock_fd) {
-    }
+        : BaseUdpSocket<sockaddrs::SockAddr4, sockaddrs::SocketData4>(
+              AF_INET, sock_fd) {}
 };
 
-static_assert(UdpSocket<UdpSocket4, sockaddr_in, sockaddrs::SocketData4>);
+static_assert(
+    UdpSocket<UdpSocket4, sockaddrs::SockAddr4, sockaddrs::SocketData4>);
 
 }  // namespace ittopchat::sockets::udp
 

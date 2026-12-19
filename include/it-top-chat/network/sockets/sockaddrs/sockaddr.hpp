@@ -15,9 +15,9 @@ using fd_t = i32;
 
 template <typename SockAddrT>
 concept SockAddr = requires(SockAddrT socket_addr) {
-    socket_addr.sin_addr;
-    socket_addr.sin_port;
-    socket_addr.sin_family;
+    socket_addr.getAddr();
+    socket_addr.getPort();
+    socket_addr.getFamily();
 };
 
 template <sockaddrs::SockAddr SockAddrT>
@@ -26,12 +26,12 @@ template <sockaddrs::SockAddr SockAddrT>
     -> std::optional<SockAddrT> {
     SockAddrT sin{};
 
-    int pton_result = inet_pton(address_family, host.data(), &sin.sin_addr);
+    int pton_result = inet_pton(address_family, host.data(), &sin.getAddr());
     if (pton_result == -1) {
         return std::nullopt;
     }
-    sin.sin_port = htons(port);
-    sin.sin_family = address_family;
+    sin.getPort() = htons(port);
+    sin.getFamily() = address_family;
 
     return {sin};
 }
