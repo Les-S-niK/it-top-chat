@@ -31,4 +31,18 @@ struct ActiveUsers {
 
 }  // namespace ittopchat::active_users
 
+template <u8 PrAddrSize>
+struct std::formatter<ittopchat::active_users::ActiveUser<PrAddrSize>>
+    : std::formatter<std::string> {
+    auto format(const ittopchat::active_users::ActiveUser<PrAddrSize>& user,
+                std::format_context& ctx) const {
+        std::string result = std::format(
+            "User:\n\tNickname: {},\n\tPraddr: {},\n\tLast Seen: {}",
+            user.nickname, user.praddr,
+            user.last_seen.time_since_epoch().count());
+
+        return std::formatter<std::string>::format(result, ctx);
+    }
+};
+
 #endif  // INCLUDE_PROTOCOL_ACTIVE_USERS_HPP_
