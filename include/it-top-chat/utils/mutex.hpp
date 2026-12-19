@@ -12,11 +12,11 @@ class Mutex {
     class Guard {
        public:
         explicit Guard(Mutex& wrapper)
-            : _wrapper(_wrapper), _guard(wrapper._mtx) {}
+            : _wrapper(wrapper), _guard(wrapper._mtx) {}
         Guard(const Guard&) = delete;
         auto operator=(const Guard&) -> Guard& = delete;
 
-        [[nodiscard]] auto get() const noexcept -> T& { return _wrapper._data; }
+        [[nodiscard]] auto get() noexcept -> T& { return _wrapper._data; }
         [[nodiscard]] auto getView() const noexcept -> const T& {
             return _wrapper._data;
         }
