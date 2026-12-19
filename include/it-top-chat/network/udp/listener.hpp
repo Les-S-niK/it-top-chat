@@ -138,24 +138,32 @@ inline auto UdpListener<SockAddrT, SockDataT, SockT>::updateUsersTable(
     const std::string& user_id = packet.getPayloadView().getSenderView().id;
     const std::string& user_nickname =
         packet.getPayloadView().getSenderView().nickname;
-
-    auto users_guard = active_users.data.lock();
-    active_users_t users = users_guard.get();
+    const std::string& command_type = packet.getHeaderView().command_type;
 
     std::array<u8, PrAddrSize> praddr{};
     std::memcpy(praddr.data(), &client_addr.getAddr(), PrAddrSize);
 
-    if (users.contains(user_id)) {
-        active_users::ActiveUser<PrAddrSize>& user = users.at(user_id);
-        user.last_seen = std::chrono::steady_clock::now();
-        user.praddr = praddr;
-        user.nickname = user_nickname;
-    } else {
-        active_users::ActiveUser<PrAddrSize> user{
-            .nickname = user_nickname,
-            .praddr = praddr,
-        };
-        users[user_id] = user;
+    auto users_guard = active_users.data.lock();
+    active_users_t users = users_guard.get();
+
+    using Types = protocol::Packet::Types;
+    if (command_type == Types::hello) {
+        if (users.contains(user_id)) {
+            active_users::ActiveUser<PrAddrSize>& user = users.at(user_id);
+            user.last_seen = std::chrono::steady_clock::now();
+            user.praddr = praddr;
+            user.nickname = user_nickname;
+        } else {
+            active_users::ActiveUser<PrAddrSize> user{
+                .nickname = user_nickname,
+                .praddr = praddr,
+            };
+            users[user_id] = user;
+        }
+    } else if (command_type == Types::bye) {
+        if (users.contains(user_id)) {
+            users.erase(user_id);
+        }
     }
 }
 
