@@ -10,7 +10,8 @@
 
 namespace ittopchat::sockets::tcp {
 
-class TcpSocket4 : public BaseTcpSocket<sockaddr_in, sockaddrs::SocketData4> {
+class TcpSocket4
+    : public BaseTcpSocket<sockaddrs::SockAddr4, sockaddrs::SocketData4> {
    public:
     [[nodiscard]] static auto create() noexcept
         -> std::expected<TcpSocket4, SocketErrors> {
@@ -27,11 +28,12 @@ class TcpSocket4 : public BaseTcpSocket<sockaddr_in, sockaddrs::SocketData4> {
 
    private:
     explicit TcpSocket4(fd_t sock_fd)
-        : BaseTcpSocket<sockaddr_in, sockaddrs::SocketData4>(AF_INET, sock_fd) {
-    }
+        : BaseTcpSocket<sockaddrs::SockAddr4, sockaddrs::SocketData4>(
+              AF_INET, sock_fd) {}
 };
 
-static_assert(TcpSocket<TcpSocket4, sockaddr_in, sockaddrs::SocketData4>);
+static_assert(
+    TcpSocket<TcpSocket4, sockaddrs::SockAddr4, sockaddrs::SocketData4>);
 
 }  // namespace ittopchat::sockets::tcp
 #endif  // INCLUDE_TCP_SOCKET4_HPP_
