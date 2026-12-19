@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 
 #include <expected>
+#include <iterator>
 
 #include "it-top-chat/network/sockets/base_socket.hpp"
 #include "it-top-chat/network/sockets/sockaddrs/sockaddr.hpp"
@@ -105,11 +106,23 @@ template <sockaddrs::SockAddr SockAddrT,
 [[nodiscard]] inline auto BaseTcpSocket<SockAddrT, SockDataT>::sendBuffer(
     fd_t remote, std::string_view buffer, flags_t flags) noexcept
     -> std::expected<u64, SocketErrors> {
-    i64 sent = send(remote, buffer.data(), buffer.size(), flags);
-    if (sent == -1) {
-        return std::unexpected{SocketErrors::CanNotSend};
+    u64 total_sent = 0;
+    while (total_sent < buffer.size()) {
+        i64 sent =
+            send(remote, std::next(buffer.data(), static_cast<i32>(total_sent)),
+                 buffer.size() - total_sent, flags | MSG_NOSIGNAL);
+        if (sent == -1) {
+            if (errno == EINTR) {
+                continue;
+            }
+            return std::unexpected{SocketErrors::CanNotSend};
+        }
+        if (sent == 0) {
+            return std::unexpected{SocketErrors::CanNotSend};
+        }
+        total_sent += static_cast<u64>(sent);
     }
-    return {sent};
+    return {total_sent};
 }
 
 }  // namespace ittopchat::sockets::tcp
