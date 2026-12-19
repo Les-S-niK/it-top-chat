@@ -130,6 +130,10 @@ class Packet {
             return std::nullopt;
         }
 
+        if (not payload_str.empty() && payload_str.back() == '\n') {
+            payload_str.pop_back();
+        }
+
         Header header{.command_type = std::move(type)};
         Sender sender{
             .id = std::move(sender_id),
