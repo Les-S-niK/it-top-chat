@@ -21,6 +21,16 @@ namespace ittopchat {
 
 class ChatManager4 {
    public:
+    using ServerT = tcp::TcpServer<sockets::sockaddrs::SockAddr4,
+                                   sockets::sockaddrs::SocketData4,
+                                   sockets::tcp::TcpSocket4>;
+    using ListenerT = udp::UdpListener<sockets::sockaddrs::SockAddr4,
+                                       sockets::sockaddrs::SocketData4,
+                                       sockets::udp::UdpSocket4>;
+    using BroadcasterT = udp::UdpBroadcaster<sockets::sockaddrs::SockAddr4,
+                                             sockets::sockaddrs::SocketData4,
+                                             sockets::udp::UdpSocket4>;
+
     static constexpr u16 default_port = 49500;
     static constexpr u8 pr_addr_size = 4;
 
@@ -33,16 +43,6 @@ class ChatManager4 {
     };
 
    private:
-    using ServerT = tcp::TcpServer<sockets::sockaddrs::SockAddr4,
-                                   sockets::sockaddrs::SocketData4,
-                                   sockets::tcp::TcpSocket4>;
-    using ListenerT = udp::UdpListener<sockets::sockaddrs::SockAddr4,
-                                       sockets::sockaddrs::SocketData4,
-                                       sockets::udp::UdpSocket4>;
-    using BroadcasterT = udp::UdpBroadcaster<sockets::sockaddrs::SockAddr4,
-                                             sockets::sockaddrs::SocketData4,
-                                             sockets::udp::UdpSocket4>;
-
     Config _config;
     std::atomic<bool> _running{false};
     active_users::ActiveUsers<pr_addr_size> _users;
@@ -62,7 +62,7 @@ class ChatManager4 {
         if (not server_opt.has_value()) {
             return std::unexpected{server_opt.error()};
         }
-        auto listener_opt = ListenerT::create(cfg.host, cfg.port);
+        auto listener_opt = ListenerT::create("0.0.0.0", cfg.port);
         if (not listener_opt.has_value()) {
             return std::unexpected{listener_opt.error()};
         }
