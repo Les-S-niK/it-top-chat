@@ -51,7 +51,8 @@ class UdpListener {
     template <u8 PrAddrSize>
     auto updateUsersTable(active_users::ActiveUsers<PrAddrSize>& active_users,
                           const SockAddrT& client_addr,
-                          const protocol::Packet& packet) noexcept -> void;
+                          const protocol::Packet& packet) const noexcept
+        -> void;
 };
 
 template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
@@ -80,7 +81,7 @@ inline auto UdpListener<SockAddrT, SockDataT, SockT>::run(
     const std::atomic<bool>& running, const std::string& local_user_id,
     active_users::ActiveUsers<PrAddrSize>& active_users) const noexcept
     -> void {
-    while (true) {
+    while (running.load()) {
         auto recieved = recvUdpPacket();
         if (not recieved.has_value()) {
             if (recieved.error() == SocketErrors::WouldBlock) {
@@ -124,7 +125,7 @@ UdpListener<SockAddrT, SockDataT, SockT>::recvUdpPacket() const noexcept
 
     recived_t recieved_expected = _sock.recvFrom(max_packet_size, 0);
     if (not recieved_expected.has_value()) {
-        return recieved_expected.error();
+        return std::unexpected{recieved_expected.error()};
     }
     return recieved_expected.value();
 }
@@ -134,11 +135,8 @@ template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
 template <u8 PrAddrSize>
 inline auto UdpListener<SockAddrT, SockDataT, SockT>::updateUsersTable(
     active_users::ActiveUsers<PrAddrSize>& active_users,
-    const SockAddrT& client_addr, const protocol::Packet& packet) noexcept
+    const SockAddrT& client_addr, const protocol::Packet& packet) const noexcept
     -> void {
-    using active_users_t =
-        active_users::ActiveUsers<PrAddrSize>::active_users_t;
-
     const std::string& user_id = packet.getPayloadView().getSenderView().id;
     const std::string& user_nickname =
         packet.getPayloadView().getSenderView().nickname;
@@ -148,7 +146,7 @@ inline auto UdpListener<SockAddrT, SockDataT, SockT>::updateUsersTable(
     std::memcpy(praddr.data(), &client_addr.getAddr(), PrAddrSize);
 
     auto users_guard = active_users.data.lock();
-    active_users_t users = users_guard.get();
+    auto& users = users_guard.get();
 
     using Types = protocol::Packet::Types;
     if (command_type == Types::hello) {

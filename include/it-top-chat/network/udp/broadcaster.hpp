@@ -32,6 +32,9 @@ class UdpBroadcaster {
                            const protocol::Packet& packet, u16 port,
                            std::string_view host = "255.255.255.255")
         const noexcept -> std::expected<void, SocketErrors>;
+    [[nodiscard]] auto sendOnce(const protocol::Packet& packet, u16 port,
+                                std::string_view host = "255.255.255.255")
+        const noexcept -> std::expected<void, SocketErrors>;
 
    private:
     explicit UdpBroadcaster(SockT&& sock);
@@ -79,6 +82,24 @@ template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
         if (not send_res.has_value()) {
             return send_res;
         }
+    }
+    return {};
+}
+
+template <SockAddr SockAddrT, SocketData<SockAddrT> SockDataT,
+          UdpSocket<SockAddrT, SockDataT> SockT>
+[[nodiscard]] inline auto UdpBroadcaster<SockAddrT, SockDataT, SockT>::sendOnce(
+    const protocol::Packet& packet, u16 port,
+    std::string_view host) const noexcept -> std::expected<void, SocketErrors> {
+    auto remote_opt = sockets::sockaddrs::createSockAddr<SockAddrT>(
+        _sock.getAddrFamily(), host, port);
+    if (not remote_opt.has_value()) {
+        return std::unexpected{SocketErrors::CanNotParseHostAddr};
+    }
+
+    auto result = _sock.sendTo(remote_opt.value(), packet.toString());
+    if (not result.has_value()) {
+        return std::unexpected{SocketErrors::CanNotSend};
     }
     return {};
 }

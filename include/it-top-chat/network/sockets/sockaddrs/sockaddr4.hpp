@@ -15,10 +15,19 @@ class SockAddr4 {
 
    public:
     [[nodiscard]] auto getAddr() noexcept -> in_addr& { return _sin.sin_addr; }
+    [[nodiscard]] auto getAddr() const noexcept -> const in_addr& {
+        return _sin.sin_addr;
+    }
     [[nodiscard]] auto getPort() noexcept -> in_port_t& {
         return _sin.sin_port;
     }
+    [[nodiscard]] auto getPort() const noexcept -> const in_port_t& {
+        return _sin.sin_port;
+    }
     [[nodiscard]] auto getFamily() noexcept -> sa_family_t& {
+        return _sin.sin_family;
+    }
+    [[nodiscard]] auto getFamily() const noexcept -> const sa_family_t& {
         return _sin.sin_family;
     }
 };
