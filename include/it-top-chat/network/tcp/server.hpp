@@ -80,7 +80,7 @@ class TcpServer {
                     if (recieved.error() == SocketErrors::WouldBlock) {
                         continue;
                     }
-                    std::println("{}", recieved.error());
+                    // std::println("{}", recieved.error());
                     break;
                 }
                 if (recieved->empty()) {
@@ -97,8 +97,11 @@ class TcpServer {
                     packet.getHeaderView().command_type;
 
                 if (command_type == Packet::Types::msg) {
-                    std::println("{}",
-                                 packet.getPayloadView().getMessageView());
+                    std::println(
+                        "ID: <{}>, NICK: <{}> says:\n{}",
+                        packet.getPayloadView().getSenderView().id,
+                        packet.getPayloadView().getSenderView().nickname,
+                        packet.getPayloadView().getMessageView());
                     _sock.sendBuffer(client_fd, ack_validated_packet.toString(),
                                      0);
                 } else if (command_type == Packet::Types::ack) {

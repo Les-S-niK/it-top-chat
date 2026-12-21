@@ -95,7 +95,7 @@ inline auto UdpListener<SockAddrT, SockDataT, SockT>::run(
 
         auto packet = protocol::Packet::parse(packet_str);
         if (not packet.has_value()) {
-            std::println("{}", SocketErrors::InvalidRecievedData);
+            // std::println("{}", SocketErrors::InvalidRecievedData);
             continue;
         }
 
